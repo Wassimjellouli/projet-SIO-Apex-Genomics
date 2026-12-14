@@ -1,0 +1,78 @@
+
+services:
+  haproxy:
+    image: dhi.io/haproxy:3
+    container_name: PROXY-S-LW-01
+    restart: unless-stopped
+    command: ["-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+    ports:
+      - "80:80"
+      - "8404:8404"
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - reseau_interne
+
+  glpi1:
+    container_name: GLPI-S-LW-01
+    image: glpi/glpi:latest
+    restart: unless-stopped
+    volumes:
+      - glpi_data:/var/glpi
+    env_file: ./glpi/.env
+    depends_on:
+      - db
+    networks:
+      - reseau_interne
+
+  glpi2:
+    container_name: GLPI-S-LW-02
+    image: glpi/glpi:latest
+    restart: unless-stopped
+    volumes:
+      - glpi_data:/var/glpi
+    env_file: ./glpi/.env
+    depends_on:
+      - glpi1
+    networks:
+      - reseau_interne
+
+  db:
+    image: mysql
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/mysql
+    env_file: ./glpi/.env
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    networks:
+      - reseau_interne
+
+  web1:
+    container_name: WEB-S-LW-01
+    image: nginx
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    networks:
+      - reseau_interne
+
+  web2:
+    container_name: WEB-S-LW-02
+    image: nginx
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    networks:
+      - reseau_interne
+
+networks:
+  reseau_interne:
+    ipam:
+      config:
+        - subnet: 192.168.45.0/28
+
+volumes:
+  glpi_data:
+  db_data:
+
